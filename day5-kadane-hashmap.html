@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 5 — Kadane's + HashMap Patterns</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg: #0f1117;
+    --card: #1a1f2e;
+    --card2: #141824;
+    --border: #2a3045;
+    --text: #e2e8f0;
+    --muted: #8892a4;
+    --blue: #4f9eff;
+    --green: #3ecf8e;
+    --yellow: #f6c90e;
+    --red: #ff6b6b;
+    --purple: #a78bfa;
+    --orange: #fb923c;
+    --cyan: #22d3ee;
+    --accent: #4f9eff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; }
+
+  /* NAV */
+  .nav { background: var(--card2); border-bottom: 1px solid var(--border); display: flex; overflow-x: auto; position: sticky; top: 0; z-index: 100; }
+  .nav-tab { padding: 14px 20px; cursor: pointer; white-space: nowrap; font-size: 13px; font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent; transition: all .2s; display: flex; align-items: center; gap: 7px; }
+  .nav-tab:hover { color: var(--text); background: rgba(79,158,255,.07); }
+  .nav-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+  .nav-tab .tab-icon { font-size: 15px; }
+
+  /* HEADER */
+  .header { padding: 32px 40px 24px; border-bottom: 1px solid var(--border); }
+  .day-badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(79,158,255,.12); border: 1px solid rgba(79,158,255,.3); color: var(--blue); padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-bottom: 12px; }
+  .header h1 { font-size: 26px; font-weight: 700; }
+  .header p { color: var(--muted); margin-top: 6px; font-size: 14px; }
+
+  /* CONTENT */
+  .tab-content { display: none; padding: 32px 40px; max-width: 1000px; }
+  .tab-content.active { display: block; }
+
+  /* CARDS */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+  .card h2 { font-size: 17px; font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; gap: 9px; }
+  .card h3 { font-size: 14px; font-weight: 600; margin-bottom: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+
+  /* CODE BLOCKS */
+  pre { background: #0a0d14; border: 1px solid var(--border); border-radius: 8px; padding: 18px; overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.7; margin: 12px 0; }
+  code { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .kw { color: #ff7b9c; }
+  .fn { color: #4f9eff; }
+  .tp { color: #3ecf8e; }
+  .cm { color: #4a5568; font-style: italic; }
+  .str { color: #f6c90e; }
+  .num { color: #fb923c; }
+  .var { color: #e2e8f0; }
+
+  /* COMPLEXITY TABLE */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: rgba(79,158,255,.1); padding: 10px 14px; text-align: left; font-weight: 600; color: var(--blue); }
+  td { padding: 9px 14px; border-top: 1px solid var(--border); color: var(--text); }
+  tr:hover td { background: rgba(255,255,255,.02); }
+
+  /* TAGS */
+  .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+  .easy { background: rgba(62,207,142,.15); color: var(--green); border: 1px solid rgba(62,207,142,.3); }
+  .medium { background: rgba(246,201,14,.12); color: var(--yellow); border: 1px solid rgba(246,201,14,.3); }
+  .hard { background: rgba(255,107,107,.12); color: var(--red); border: 1px solid rgba(255,107,107,.3); }
+
+  /* VISUALIZER */
+  .viz-container { background: #0a0d14; border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin: 14px 0; }
+  .viz-array { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+  .viz-cell { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 14px; border: 2px solid var(--border); background: var(--card); color: var(--text); transition: all .35s; position: relative; }
+  .viz-cell.current { background: rgba(79,158,255,.25); border-color: var(--blue); color: var(--blue); box-shadow: 0 0 14px rgba(79,158,255,.35); }
+  .viz-cell.maxwin { background: rgba(62,207,142,.2); border-color: var(--green); color: var(--green); }
+  .viz-cell.negative { background: rgba(255,107,107,.12); border-color: rgba(255,107,107,.4); color: var(--red); }
+  .viz-cell.skip { background: rgba(168,139,250,.12); border-color: rgba(168,139,250,.4); color: var(--purple); }
+  .viz-cell-idx { position: absolute; top: -18px; font-size: 10px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+  .viz-info { display: flex; gap: 14px; flex-wrap: wrap; margin: 12px 0; }
+  .viz-stat { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; font-size: 13px; }
+  .viz-stat span { color: var(--muted); font-size: 11px; display: block; margin-bottom: 3px; }
+  .viz-stat strong { font-family: 'JetBrains Mono', monospace; font-size: 15px; }
+  .viz-stat.highlight strong { color: var(--green); }
+  .viz-stat.blue strong { color: var(--blue); }
+  .viz-stat.yellow strong { color: var(--yellow); }
+
+  .viz-controls { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+  .btn { padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all .2s; font-family: 'Inter', sans-serif; }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-primary:hover { background: #6aabff; }
+  .btn-primary:disabled { background: #2a3045; color: var(--muted); cursor: default; }
+  .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--blue); color: var(--blue); }
+  .step-counter { color: var(--muted); font-size: 12px; font-family: 'JetBrains Mono', monospace; }
+
+  .viz-log { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; font-size: 12px; font-family: 'JetBrains Mono', monospace; color: var(--cyan); min-height: 40px; margin-top: 10px; line-height: 1.6; }
+
+  /* HASHMAP DISPLAY */
+  .hmap-display { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; min-height: 40px; }
+  .hmap-entry { background: rgba(167,139,250,.12); border: 1px solid rgba(167,139,250,.35); border-radius: 6px; padding: 5px 11px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--purple); transition: all .3s; }
+  .hmap-entry.new { background: rgba(62,207,142,.15); border-color: var(--green); color: var(--green); }
+  .hmap-entry.removed { background: rgba(255,107,107,.12); border-color: var(--red); color: var(--red); }
+
+  /* SIGNAL BOXES */
+  .signal-box { border-radius: 10px; padding: 18px; margin-bottom: 14px; border-left: 4px solid; }
+  .signal-kadane { background: rgba(79,158,255,.07); border-color: var(--blue); }
+  .signal-hmap { background: rgba(167,139,250,.07); border-color: var(--purple); }
+  .signal-hset { background: rgba(62,207,142,.07); border-color: var(--green); }
+  .signal-box h3 { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+  .signal-kadane h3 { color: var(--blue); }
+  .signal-hmap h3 { color: var(--purple); }
+  .signal-hset h3 { color: var(--green); }
+  .signal-box ul { list-style: none; padding: 0; }
+  .signal-box li { font-size: 13px; color: var(--text); padding: 3px 0; padding-left: 18px; position: relative; }
+  .signal-box li::before { content: '▸'; position: absolute; left: 0; color: var(--muted); }
+
+  /* COLLAPSIBLE */
+  .problem-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 14px; overflow: hidden; }
+  .problem-header { padding: 18px 22px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+  .problem-header:hover { background: rgba(255,255,255,.02); }
+  .problem-title { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+  .problem-meta { display: flex; align-items: center; gap: 8px; }
+  .chevron { color: var(--muted); transition: transform .3s; font-size: 14px; }
+  .problem-card.open .chevron { transform: rotate(90deg); }
+  .problem-body { display: none; padding: 0 22px 22px; border-top: 1px solid var(--border); }
+  .problem-card.open .problem-body { display: block; }
+  .problem-body p { font-size: 13px; color: var(--muted); margin: 14px 0 8px; line-height: 1.6; }
+  .hint-box { background: rgba(246,201,14,.07); border: 1px solid rgba(246,201,14,.2); border-radius: 8px; padding: 12px 16px; font-size: 13px; color: var(--yellow); margin: 10px 0; }
+  .hint-box strong { display: block; margin-bottom: 4px; }
+
+  /* INFO GRID */
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media(max-width:680px){ .info-grid { grid-template-columns: 1fr; } .tab-content { padding: 20px; } }
+
+  /* INLINE HIGHLIGHT */
+  .hl { background: rgba(79,158,255,.12); color: var(--blue); padding: 1px 6px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .hl-g { background: rgba(62,207,142,.1); color: var(--green); padding: 1px 6px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .hl-y { background: rgba(246,201,14,.1); color: var(--yellow); padding: 1px 6px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+
+  /* DECISION MAP */
+  .decision-row { display: flex; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+  .decision-cond { background: rgba(246,201,14,.08); border: 1px solid rgba(246,201,14,.25); border-radius: 8px; padding: 10px 14px; font-size: 13px; flex: 1; min-width: 180px; }
+  .decision-cond span { color: var(--yellow); font-weight: 600; display: block; margin-bottom: 4px; }
+  .decision-arrow { align-self: center; color: var(--muted); font-size: 18px; }
+  .decision-res { background: rgba(62,207,142,.07); border: 1px solid rgba(62,207,142,.25); border-radius: 8px; padding: 10px 14px; font-size: 13px; flex: 1; min-width: 140px; color: var(--green); }
+
+  /* GOTCHA */
+  .gotcha { background: rgba(255,107,107,.07); border: 1px solid rgba(255,107,107,.2); border-radius: 8px; padding: 14px 16px; margin: 10px 0; font-size: 13px; }
+  .gotcha strong { color: var(--red); display: block; margin-bottom: 4px; }
+
+  /* SECTION DIVIDER */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
+
+  /* EXTRA PRACTICE BADGE */
+  .extra-badge { display: inline-flex; align-items: center; gap: 5px; background: rgba(251,146,60,.12); border: 1px solid rgba(251,146,60,.3); color: var(--orange); padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="day-badge">📅 Day 5 of 30</div>
+  <h1>Kadane's Algorithm &amp; HashMap Patterns</h1>
+  <p>Dynamic programming thinking simplified + frequency maps that cut O(n²) to O(n)</p>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-tab active" onclick="switchTab('concept')"><span class="tab-icon">💡</span> Concept</div>
+  <div class="nav-tab" onclick="switchTab('templateA')"><span class="tab-icon">📈</span> Template A — Kadane's</div>
+  <div class="nav-tab" onclick="switchTab('templateB')"><span class="tab-icon">🗂️</span> Template B — HashMap</div>
+  <div class="nav-tab" onclick="switchTab('deepdive')"><span class="tab-icon">🔬</span> Deep Dive</div>
+  <div class="nav-tab" onclick="switchTab('practice')"><span class="tab-icon">🏋️</span> Practice Problems</div>
+  <div class="nav-tab" onclick="switchTab('whentouse')"><span class="tab-icon">🧭</span> When to Use</div>
+</nav>
+
+<!-- ══════════ TAB 1: CONCEPT ══════════ -->
+<div class="tab-content active" id="tab-concept">
+
+  <div class="card">
+    <h2>🧠 Why Kadane's is DP Thinking Simplified</h2>
+    <p style="font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:14px;">
+      Classic Dynamic Programming asks: <em>"what's the best solution considering all previous subproblems?"</em>
+      Kadane's compresses that into a single, beautiful question at each element:
+    </p>
+    <div class="signal-box signal-kadane" style="margin-bottom:0">
+      <h3>The One Decision</h3>
+      <ul>
+        <li>Is it better to <strong style="color:var(--blue)">extend the current subarray</strong> (add this element to what we have)?</li>
+        <li>Or is it better to <strong style="color:var(--yellow)">start fresh</strong> at this element (dump the baggage)?</li>
+        <li>In Java: <code class="hl">currentSum = Math.max(num, currentSum + num)</code></li>
+        <li>If <span class="hl">currentSum + num &lt; num</span>, the previous subarray only hurts — restart here.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="info-grid">
+    <div class="card">
+      <h2>🐢 Brute Force O(n²)</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">Try every possible subarray, track the best sum:</p>
+      <pre><span class="kw">int</span> <span class="var">maxSum</span> = <span class="tp">Integer</span>.<span class="fn">MIN_VALUE</span>;
+<span class="kw">for</span> (<span class="kw">int</span> <span class="var">i</span> = <span class="num">0</span>; <span class="var">i</span> &lt; <span class="var">n</span>; <span class="var">i</span>++) {
+  <span class="kw">int</span> <span class="var">sum</span> = <span class="num">0</span>;
+  <span class="kw">for</span> (<span class="kw">int</span> <span class="var">j</span> = <span class="var">i</span>; <span class="var">j</span> &lt; <span class="var">n</span>; <span class="var">j</span>++) {
+    <span class="var">sum</span> += <span class="var">nums</span>[<span class="var">j</span>];
+    <span class="var">maxSum</span> = <span class="tp">Math</span>.<span class="fn">max</span>(<span class="var">maxSum</span>, <span class="var">sum</span>);
+  }
+}
+<span class="cm">// O(n²) — TLE on large inputs</span></pre>
+    </div>
+    <div class="card">
+      <h2>⚡ Kadane's O(n)</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">Single pass — the DP table fits in two variables:</p>
+      <pre><span class="kw">int</span> <span class="var">currentSum</span> = <span class="num">0</span>, <span class="var">maxSum</span> = <span class="tp">Integer</span>.<span class="fn">MIN_VALUE</span>;
+<span class="kw">for</span> (<span class="kw">int</span> <span class="var">num</span> : <span class="var">nums</span>) {
+  <span class="var">currentSum</span> = <span class="tp">Math</span>.<span class="fn">max</span>(<span class="var">num</span>, <span class="var">currentSum</span> + <span class="var">num</span>);
+  <span class="var">maxSum</span> = <span class="tp">Math</span>.<span class="fn">max</span>(<span class="var">maxSum</span>, <span class="var">currentSum</span>);
+}
+<span class="cm">// O(n) time, O(1) space — optimal</span></pre>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <div class="card">
+    <h2>🗂️ HashMap Patterns — Why O(n²) → O(n)</h2>
+    <p style="font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:16px;">
+      Naively checking whether you've seen something before requires a scan of all previous elements = O(n) per element = O(n²) total.
+      A HashMap stores what you've seen in O(1) lookup, reducing every "have I seen this?" to constant time.
+    </p>
+    <h3>4 Key Java HashMap Methods</h3>
+    <div class="info-grid">
+      <div>
+        <pre><span class="cm">// 1. put — store a key-value pair</span>
+<span class="tp">Map</span>&lt;<span class="tp">String</span>, <span class="kw">int</span>&gt; <span class="var">map</span> = <span class="kw">new</span> <span class="tp">HashMap</span>&lt;&gt;();
+<span class="var">map</span>.<span class="fn">put</span>(<span class="str">"apple"</span>, <span class="num">3</span>);  <span class="cm">// {apple=3}</span>
+<span class="var">map</span>.<span class="fn">put</span>(<span class="str">"apple"</span>, <span class="num">5</span>);  <span class="cm">// overwrites: {apple=5}</span>
+
+<span class="cm">// 2. get — retrieve (returns null if missing!)</span>
+<span class="kw">int</span> <span class="var">val</span> = <span class="var">map</span>.<span class="fn">get</span>(<span class="str">"apple"</span>);   <span class="cm">// 5</span>
+<span class="tp">Integer</span> <span class="var">v2</span> = <span class="var">map</span>.<span class="fn">get</span>(<span class="str">"mango"</span>); <span class="cm">// null — NPE risk!</span></pre>
+      </div>
+      <div>
+        <pre><span class="cm">// 3. getOrDefault — safe retrieval with fallback</span>
+<span class="kw">int</span> <span class="var">cnt</span> = <span class="var">map</span>.<span class="fn">getOrDefault</span>(<span class="str">"mango"</span>, <span class="num">0</span>); <span class="cm">// 0</span>
+<span class="cm">// Pattern: count frequencies</span>
+<span class="var">map</span>.<span class="fn">put</span>(<span class="var">ch</span>, <span class="var">map</span>.<span class="fn">getOrDefault</span>(<span class="var">ch</span>, <span class="num">0</span>) + <span class="num">1</span>);
+
+<span class="cm">// 4. containsKey — check existence</span>
+<span class="kw">if</span> (<span class="var">map</span>.<span class="fn">containsKey</span>(<span class="str">"apple"</span>)) {
+  <span class="cm">// key exists — safe to get()</span>
+}</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ TAB 2: TEMPLATE A — KADANE'S ══════════ -->
+<div class="tab-content" id="tab-templateA">
+
+  <div class="card">
+    <h2>📈 Kadane's Algorithm — Full Java Template</h2>
+    <pre><span class="kw">public int</span> <span class="fn">maxSubArray</span>(<span class="kw">int</span>[] <span class="var">nums</span>) {
+    <span class="cm">// Start maxSum at MIN_VALUE to handle all-negative arrays</span>
+    <span class="kw">int</span> <span class="var">maxSum</span> = <span class="tp">Integer</span>.<span class="fn">MIN_VALUE</span>;
+    <span class="kw">int</span> <span class="var">currentSum</span> = <span class="num">0</span>;
+
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">num</span> : <span class="var">nums</span>) {
+        <span class="cm">// THE KEY DECISION: extend current subarray OR start fresh?</span>
+        <span class="cm">// If currentSum is negative, adding it only hurts us → restart at num</span>
+        <span class="cm">// If currentSum is positive, extending is beneficial → keep going</span>
+        <span class="var">currentSum</span> = <span class="tp">Math</span>.<span class="fn">max</span>(<span class="var">num</span>, <span class="var">currentSum</span> + <span class="var">num</span>);
+
+        <span class="cm">// Track the best currentSum we've ever seen</span>
+        <span class="var">maxSum</span> = <span class="tp">Math</span>.<span class="fn">max</span>(<span class="var">maxSum</span>, <span class="var">currentSum</span>);
+    }
+    <span class="kw">return</span> <span class="var">maxSum</span>;
+}</pre>
+    <div class="hint-box" style="margin-top:12px;">
+      <strong>⚠️ Why <code>Integer.MIN_VALUE</code> not 0?</strong>
+      If all numbers are negative (e.g. <code>[-3,-1,-2]</code>), the answer is <code>-1</code>, not <code>0</code>.
+      Starting at <code>0</code> would wrongly return <code>0</code>.
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🎬 Live Visualizer — <code style="font-size:14px;">[-2, 1, -3, 4, -1, 2, 1, -5, 4]</code></h2>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Step through each element. Blue = current element. Green = elements in the max subarray found so far.</p>
+
+    <div class="viz-container">
+      <div style="margin-bottom:20px;font-size:12px;color:var(--muted);">Array indices:</div>
+      <div class="viz-array" id="kadane-array"></div>
+
+      <div class="viz-info">
+        <div class="viz-stat blue">
+          <span>Current Element</span>
+          <strong id="k-num">—</strong>
+        </div>
+        <div class="viz-stat">
+          <span>currentSum</span>
+          <strong id="k-cur" style="color:var(--cyan)">0</strong>
+        </div>
+        <div class="viz-stat highlight">
+          <span>maxSum</span>
+          <strong id="k-max">−∞</strong>
+        </div>
+        <div class="viz-stat yellow">
+          <span>Decision</span>
+          <strong id="k-dec" style="font-size:11px;color:var(--yellow)">—</strong>
+        </div>
+      </div>
+
+      <div class="viz-log" id="kadane-log">Press Next Step to begin...</div>
+
+      <div class="viz-controls">
+        <button class="btn btn-primary" id="kadane-next" onclick="kadaneStep()">▶ Next Step</button>
+        <button class="btn btn-secondary" onclick="kadaneReset()">↺ Reset</button>
+        <span class="step-counter" id="kadane-counter">Step 0 / 9</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ TAB 3: TEMPLATE B — HASHMAP ══════════ -->
+<div class="tab-content" id="tab-templateB">
+
+  <div class="card">
+    <h2>🗂️ HashMap Frequency Counter — Java Template</h2>
+    <pre><span class="cm">// Count character frequencies with HashMap</span>
+<span class="kw">public boolean</span> <span class="fn">isAnagram</span>(<span class="tp">String</span> <span class="var">s</span>, <span class="tp">String</span> <span class="var">t</span>) {
+    <span class="kw">if</span> (<span class="var">s</span>.<span class="fn">length</span>() != <span class="var">t</span>.<span class="fn">length</span>()) <span class="kw">return false</span>;
+
+    <span class="tp">Map</span>&lt;<span class="tp">Character</span>, <span class="tp">Integer</span>&gt; <span class="var">freq</span> = <span class="kw">new</span> <span class="tp">HashMap</span>&lt;&gt;();
+
+    <span class="cm">// Build frequency map from s (increment)</span>
+    <span class="kw">for</span> (<span class="kw">char</span> <span class="var">c</span> : <span class="var">s</span>.<span class="fn">toCharArray</span>())
+        <span class="var">freq</span>.<span class="fn">put</span>(<span class="var">c</span>, <span class="var">freq</span>.<span class="fn">getOrDefault</span>(<span class="var">c</span>, <span class="num">0</span>) + <span class="num">1</span>);
+
+    <span class="cm">// Subtract frequencies using t (decrement)</span>
+    <span class="kw">for</span> (<span class="kw">char</span> <span class="var">c</span> : <span class="var">t</span>.<span class="fn">toCharArray</span>()) {
+        <span class="var">freq</span>.<span class="fn">put</span>(<span class="var">c</span>, <span class="var">freq</span>.<span class="fn">getOrDefault</span>(<span class="var">c</span>, <span class="num">0</span>) - <span class="num">1</span>);
+        <span class="kw">if</span> (<span class="var">freq</span>.<span class="fn">get</span>(<span class="var">c</span>) &lt; <span class="num">0</span>) <span class="kw">return false</span>; <span class="cm">// t has more of c than s</span>
+    }
+    <span class="kw">return true</span>;
+}</pre>
+    <hr class="divider">
+    <h3>⚡ int[26] Optimization (lowercase only, O(1) space)</h3>
+    <pre><span class="kw">public boolean</span> <span class="fn">isAnagramOptimal</span>(<span class="tp">String</span> <span class="var">s</span>, <span class="tp">String</span> <span class="var">t</span>) {
+    <span class="kw">if</span> (<span class="var">s</span>.<span class="fn">length</span>() != <span class="var">t</span>.<span class="fn">length</span>()) <span class="kw">return false</span>;
+    <span class="kw">int</span>[] <span class="var">count</span> = <span class="kw">new int</span>[<span class="num">26</span>];
+
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">i</span> = <span class="num">0</span>; <span class="var">i</span> &lt; <span class="var">s</span>.<span class="fn">length</span>(); <span class="var">i</span>++) {
+        <span class="var">count</span>[<span class="var">s</span>.<span class="fn">charAt</span>(<span class="var">i</span>) - <span class="str">'a'</span>]++;   <span class="cm">// 'a'→0, 'b'→1, ..., 'z'→25</span>
+        <span class="var">count</span>[<span class="var">t</span>.<span class="fn">charAt</span>(<span class="var">i</span>) - <span class="str">'a'</span>]--;
+    }
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">c</span> : <span class="var">count</span>) <span class="kw">if</span> (<span class="var">c</span> != <span class="num">0</span>) <span class="kw">return false</span>;
+    <span class="kw">return true</span>;
+    <span class="cm">// O(n) time, O(1) space — beats HashMap on constants</span>
+}</pre>
+  </div>
+
+  <div class="card">
+    <h2>🎬 Live Visualizer — <code style="font-size:14px;">"anagram"</code> vs <code style="font-size:14px;">"nagaram"</code></h2>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Phase 1: build freq map from "anagram". Phase 2: decrement with "nagaram". All zeros = valid anagram.</p>
+
+    <div class="viz-container">
+      <div style="margin-bottom:8px;font-size:12px;color:var(--muted);">String S = "anagram"</div>
+      <div class="viz-array" id="hmap-s-array"></div>
+      <div style="margin:12px 0 8px;font-size:12px;color:var(--muted);">String T = "nagaram"</div>
+      <div class="viz-array" id="hmap-t-array"></div>
+
+      <div style="margin:14px 0 6px;font-size:12px;color:var(--muted);">HashMap&lt;Character, Integer&gt; freq:</div>
+      <div class="hmap-display" id="hmap-display">—</div>
+
+      <div class="viz-info">
+        <div class="viz-stat blue"><span>Phase</span><strong id="hmap-phase">—</strong></div>
+        <div class="viz-stat"><span>Current Char</span><strong id="hmap-char" style="color:var(--cyan)">—</strong></div>
+        <div class="viz-stat highlight"><span>Result</span><strong id="hmap-result">—</strong></div>
+      </div>
+
+      <div class="viz-log" id="hmap-log">Press Next Step to begin...</div>
+      <div class="viz-controls">
+        <button class="btn btn-primary" id="hmap-next" onclick="hmapStep()">▶ Next Step</button>
+        <button class="btn btn-secondary" onclick="hmapReset()">↺ Reset</button>
+        <span class="step-counter" id="hmap-counter">Step 0 / 14</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ TAB 4: DEEP DIVE ══════════ -->
+<div class="tab-content" id="tab-deepdive">
+
+  <div class="card">
+    <h2>#128 — Longest Consecutive Sequence &nbsp;<span class="tag medium">Medium</span></h2>
+    <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:14px;">
+      Given an unsorted array of integers, return the length of the longest consecutive sequence. Must run in O(n).
+    </p>
+    <pre><span class="kw">public int</span> <span class="fn">longestConsecutive</span>(<span class="kw">int</span>[] <span class="var">nums</span>) {
+    <span class="cm">// Step 1: dump everything into a HashSet — O(n)</span>
+    <span class="tp">Set</span>&lt;<span class="tp">Integer</span>&gt; <span class="var">set</span> = <span class="kw">new</span> <span class="tp">HashSet</span>&lt;&gt;();
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">n</span> : <span class="var">nums</span>) <span class="var">set</span>.<span class="fn">add</span>(<span class="var">n</span>);
+
+    <span class="kw">int</span> <span class="var">longest</span> = <span class="num">0</span>;
+
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">n</span> : <span class="var">nums</span>) {
+        <span class="cm">// KEY TRICK: only start counting from the BEGINNING of a sequence</span>
+        <span class="cm">// n is a sequence start if (n-1) is NOT in the set</span>
+        <span class="kw">if</span> (!<span class="var">set</span>.<span class="fn">contains</span>(<span class="var">n</span> - <span class="num">1</span>)) {
+            <span class="kw">int</span> <span class="var">length</span> = <span class="num">1</span>;
+            <span class="cm">// Extend the sequence upward</span>
+            <span class="kw">while</span> (<span class="var">set</span>.<span class="fn">contains</span>(<span class="var">n</span> + <span class="var">length</span>)) <span class="var">length</span>++;
+            <span class="var">longest</span> = <span class="tp">Math</span>.<span class="fn">max</span>(<span class="var">longest</span>, <span class="var">length</span>);
+        }
+        <span class="cm">// else: n is a middle/end element — SKIP it, its sequence start handles it</span>
+    }
+    <span class="kw">return</span> <span class="var">longest</span>;
+}</pre>
+  </div>
+
+  <div class="card">
+    <h2>🔑 Why This is O(n), Not O(n²)</h2>
+    <p style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:12px;">
+      The inner <span class="hl">while</span> loop looks dangerous, but each number is visited <strong>at most twice</strong> total:
+      once in the outer loop, and at most once inside a <code>while</code> count.
+      We never start counting from a middle element — so no sequence is ever counted twice.
+    </p>
+    <div class="info-grid">
+      <div class="signal-box signal-kadane">
+        <h3>✅ Start counting (n-1 NOT in set)</h3>
+        <ul>
+          <li>n=1: set doesn't have 0 → count [1,2,3,4] = 4</li>
+          <li>n=100: set doesn't have 99 → count [100] = 1</li>
+          <li>n=200: set doesn't have 199 → count [200] = 1</li>
+        </ul>
+      </div>
+      <div class="signal-box signal-hset">
+        <h3>⏭️ Skip (n-1 IS in set)</h3>
+        <ul>
+          <li>n=2: set has 1 → skip (already counted in [1,2,3,4])</li>
+          <li>n=3: set has 2 → skip</li>
+          <li>n=4: set has 3 → skip</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🎬 Live Visualizer — <code style="font-size:14px;">[100, 4, 200, 1, 3, 2]</code></h2>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">
+      Blue = current element being checked. Purple = skipped (middle of a sequence). Green = sequence start, counting upward.
+    </p>
+    <div class="viz-container">
+      <div style="margin-bottom:20px;font-size:12px;color:var(--muted);">Array (unsorted input):</div>
+      <div class="viz-array" id="lcs-array"></div>
+
+      <div style="margin:14px 0 8px;font-size:12px;color:var(--muted);">HashSet contents (for O(1) lookup):</div>
+      <div class="hmap-display" id="lcs-set-display"></div>
+
+      <div class="viz-info">
+        <div class="viz-stat blue"><span>n</span><strong id="lcs-n">—</strong></div>
+        <div class="viz-stat"><span>n-1 in set?</span><strong id="lcs-check" style="color:var(--cyan)">—</strong></div>
+        <div class="viz-stat"><span>Current Length</span><strong id="lcs-curlen" style="color:var(--yellow)">—</strong></div>
+        <div class="viz-stat highlight"><span>Longest</span><strong id="lcs-longest">0</strong></div>
+      </div>
+
+      <div class="viz-log" id="lcs-log">Press Next Step to begin...</div>
+      <div class="viz-controls">
+        <button class="btn btn-primary" id="lcs-next" onclick="lcsStep()">▶ Next Step</button>
+        <button class="btn btn-secondary" onclick="lcsReset()">↺ Reset</button>
+        <span class="step-counter" id="lcs-counter">Step 0 / 6</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ TAB 5: PRACTICE ══════════ -->
+<div class="tab-content" id="tab-practice">
+
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+    <h2 style="font-size:18px;font-weight:700;">Practice Problems</h2>
+    <span class="extra-badge">+4 Bonus Problems</span>
+  </div>
+
+  <!-- #53 -->
+  <div class="problem-card" onclick="toggleProblem(this)">
+    <div class="problem-header">
+      <div class="problem-title">
+        <span class="tag medium">Medium</span>
+        #53 · Maximum Subarray
+      </div>
+      <div class="problem-meta">
+        <span style="font-size:12px;color:var(--muted)">Kadane's</span>
+        <span class="chevron">▶</span>
+      </div>
+    </div>
+    <div class="problem-body">
+      <p>Given an integer array <code>nums</code>, find the subarray with the largest sum and return its sum.</p>
+      <div class="hint-box">
+        <strong>💡 Key Insight</strong>
+        Return <code>maxSum</code> not the subarray. Initialize <code>maxSum = Integer.MIN_VALUE</code> (not 0) to handle all-negative inputs.
+      </div>
+      <pre><span class="kw">public int</span> <span class="fn">maxSubArray</span>(<span class="kw">int</span>[] <span class="var">nums</span>) {
+    <span class="kw">int</span> <span class="var">maxSum</span> = <span class="tp">Integer</span>.<span class="fn">MIN_VALUE</span>, <span class="var">cur</span> = <span class="num">0</span>;
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">num</span> : <span class="var">nums</span>) {
+        <span class="var">cur</span> = <span class="tp">Math</span>.<span class="fn">max</span>(<span class="var">num</span>, <span class="var">cur</span> + <span class="var">num</span>);
+        <span class="var">maxSum</span> = <span class="tp">Math</span>.<span class="fn">max</span>(<span class="var">maxSum</span>, <span class="var">cur</span>);
+    }
+    <span class="kw">return</span> <span class="var">maxSum</span>;
+}
+<span class="cm">// Time: O(n) | Space: O(1)</span></pre>
+      <p><strong>Test cases:</strong> <code>[-2,1,-3,4,-1,2,1,-5,4]</code> → 6 &nbsp;|&nbsp; <code>[1]</code> → 1 &nbsp;|&nbsp; <code>[-1,-2,-3]</code> → -1</p>
+    </div>
+  </div>
+
+  <!-- #242 -->
+  <div class="problem-card" onclick="toggleProblem(this)">
+    <div class="problem-header">
+      <div class="problem-title">
+        <span class="tag easy">Easy</span>
+        #242 · Valid Anagram
+      </div>
+      <div class="problem-meta">
+        <span style="font-size:12px;color:var(--muted)">int[26] / HashMap</span>
+        <span class="chevron">▶</span>
+      </div>
+    </div>
+    <div class="problem-body">
+      <p>Given two strings s and t, return true if t is an anagram of s.</p>
+      <div class="hint-box">
+        <strong>💡 Key Insight</strong>
+        Use <code>int[26]</code> array instead of HashMap when only lowercase letters. <code>c - 'a'</code> maps 'a'→0, 'z'→25. O(1) space!
+      </div>
+      <pre><span class="kw">public boolean</span> <span class="fn">isAnagram</span>(<span class="tp">String</span> <span class="var">s</span>, <span class="tp">String</span> <span class="var">t</span>) {
+    <span class="kw">if</span> (<span class="var">s</span>.<span class="fn">length</span>() != <span class="var">t</span>.<span class="fn">length</span>()) <span class="kw">return false</span>;
+    <span class="kw">int</span>[] <span class="var">cnt</span> = <span class="kw">new int</span>[<span class="num">26</span>];
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">i</span> = <span class="num">0</span>; <span class="var">i</span> &lt; <span class="var">s</span>.<span class="fn">length</span>(); <span class="var">i</span>++) {
+        <span class="var">cnt</span>[<span class="var">s</span>.<span class="fn">charAt</span>(<span class="var">i</span>) - <span class="str">'a'</span>]++;
+        <span class="var">cnt</span>[<span class="var">t</span>.<span class="fn">charAt</span>(<span class="var">i</span>) - <span class="str">'a'</span>]--;
+    }
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">c</span> : <span class="var">cnt</span>) <span class="kw">if</span> (<span class="var">c</span> != <span class="num">0</span>) <span class="kw">return false</span>;
+    <span class="kw">return true</span>;
+}
+<span class="cm">// Time: O(n) | Space: O(1) — fixed 26-size array</span></pre>
+      <p><strong>Test cases:</strong> <code>"anagram","nagaram"</code> → true &nbsp;|&nbsp; <code>"rat","car"</code> → false</p>
+    </div>
+  </div>
+
+  <!-- #49 -->
+  <div class="problem-card" onclick="toggleProblem(this)">
+    <div class="problem-header">
+      <div class="problem-title">
+        <span class="tag medium">Medium</span>
+        #49 · Group Anagrams
+      </div>
+      <div class="problem-meta">
+        <span style="font-size:12px;color:var(--muted)">HashMap Key Trick</span>
+        <span class="chevron">▶</span>
+      </div>
+    </div>
+    <div class="problem-body">
+      <p>Group an array of strings by anagram equivalence class.</p>
+      <div class="hint-box">
+        <strong>💡 Key Insight</strong>
+        Sorted word is the canonical key! <code>"eat"</code>, <code>"tea"</code>, <code>"ate"</code> all sort to <code>"aet"</code>. Use <code>Arrays.sort()</code> on the char array.
+      </div>
+      <pre><span class="kw">public</span> <span class="tp">List</span>&lt;<span class="tp">List</span>&lt;<span class="tp">String</span>&gt;&gt; <span class="fn">groupAnagrams</span>(<span class="tp">String</span>[] <span class="var">strs</span>) {
+    <span class="tp">Map</span>&lt;<span class="tp">String</span>, <span class="tp">List</span>&lt;<span class="tp">String</span>&gt;&gt; <span class="var">map</span> = <span class="kw">new</span> <span class="tp">HashMap</span>&lt;&gt;();
+    <span class="kw">for</span> (<span class="tp">String</span> <span class="var">word</span> : <span class="var">strs</span>) {
+        <span class="kw">char</span>[] <span class="var">chars</span> = <span class="var">word</span>.<span class="fn">toCharArray</span>();
+        <span class="tp">Arrays</span>.<span class="fn">sort</span>(<span class="var">chars</span>);            <span class="cm">// "eat" → "aet"</span>
+        <span class="tp">String</span> <span class="var">key</span> = <span class="kw">new</span> <span class="tp">String</span>(<span class="var">chars</span>); <span class="cm">// canonical key</span>
+        <span class="var">map</span>.<span class="fn">computeIfAbsent</span>(<span class="var">key</span>, <span class="var">k</span> -> <span class="kw">new</span> <span class="tp">ArrayList</span>&lt;&gt;()).<span class="fn">add</span>(<span class="var">word</span>);
+    }
+    <span class="kw">return new</span> <span class="tp">ArrayList</span>&lt;&gt;(<span class="var">map</span>.<span class="fn">values</span>());
+}
+<span class="cm">// Time: O(n·k·log k) | Space: O(n·k), k = max word length</span></pre>
+      <p><strong>Test:</strong> <code>["eat","tea","tan","ate","nat","bat"]</code> → <code>[["eat","tea","ate"],["tan","nat"],["bat"]]</code></p>
+    </div>
+  </div>
+
+  <!-- #128 -->
+  <div class="problem-card" onclick="toggleProblem(this)">
+    <div class="problem-header">
+      <div class="problem-title">
+        <span class="tag medium">Medium</span>
+        #128 · Longest Consecutive Sequence
+      </div>
+      <div class="problem-meta">
+        <span style="font-size:12px;color:var(--muted)">HashSet O(n)</span>
+        <span class="chevron">▶</span>
+      </div>
+    </div>
+    <div class="problem-body">
+      <p>Find the length of the longest consecutive integer sequence in O(n) time.</p>
+      <div class="hint-box">
+        <strong>💡 Key Insight</strong>
+        Only start counting from sequence beginnings (<code>n-1</code> NOT in set). This ensures each element is visited at most twice total → O(n).
+      </div>
+      <pre><span class="kw">public int</span> <span class="fn">longestConsecutive</span>(<span class="kw">int</span>[] <span class="var">nums</span>) {
+    <span class="tp">Set</span>&lt;<span class="tp">Integer</span>&gt; <span class="var">set</span> = <span class="kw">new</span> <span class="tp">HashSet</span>&lt;&gt;();
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">n</span> : <span class="var">nums</span>) <span class="var">set</span>.<span class="fn">add</span>(<span class="var">n</span>);
+    <span class="kw">int</span> <span class="var">longest</span> = <span class="num">0</span>;
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">n</span> : <span class="var">nums</span>) {
+        <span class="kw">if</span> (!<span class="var">set</span>.<span class="fn">contains</span>(<span class="var">n</span> - <span class="num">1</span>)) {
+            <span class="kw">int</span> <span class="var">len</span> = <span class="num">1</span>;
+            <span class="kw">while</span> (<span class="var">set</span>.<span class="fn">contains</span>(<span class="var">n</span> + <span class="var">len</span>)) <span class="var">len</span>++;
+            <span class="var">longest</span> = <span class="tp">Math</span>.<span class="fn">max</span>(<span class="var">longest</span>, <span class="var">len</span>);
+        }
+    }
+    <span class="kw">return</span> <span class="var">longest</span>;
+}
+<span class="cm">// Time: O(n) | Space: O(n)</span></pre>
+      <p><strong>Test:</strong> <code>[100,4,200,1,3,2]</code> → 4 ([1,2,3,4])</p>
+    </div>
+  </div>
+
+  <hr class="divider">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+    <h3 style="font-size:16px;font-weight:700;">🔥 Bonus Practice Problems</h3>
+    <span class="extra-badge">Placement Focus</span>
+  </div>
+
+  <!-- BONUS 1 -->
+  <div class="problem-card" onclick="toggleProblem(this)">
+    <div class="problem-header">
+      <div class="problem-title">
+        <span class="tag easy">Easy</span>
+        #1 · Two Sum
+      </div>
+      <div class="problem-meta">
+        <span style="font-size:12px;color:var(--muted)">HashMap Complement</span>
+        <span class="chevron">▶</span>
+      </div>
+    </div>
+    <div class="problem-body">
+      <p>Given array and target, return indices of two numbers that add to target.</p>
+      <div class="hint-box">
+        <strong>💡 Key Insight</strong>
+        Store <code>complement = target - num</code> as a HashMap key. One pass: check if current num is a complement someone stored earlier.
+      </div>
+      <pre><span class="kw">public int</span>[] <span class="fn">twoSum</span>(<span class="kw">int</span>[] <span class="var">nums</span>, <span class="kw">int</span> <span class="var">target</span>) {
+    <span class="tp">Map</span>&lt;<span class="tp">Integer</span>, <span class="tp">Integer</span>&gt; <span class="var">seen</span> = <span class="kw">new</span> <span class="tp">HashMap</span>&lt;&gt;();
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">i</span> = <span class="num">0</span>; <span class="var">i</span> &lt; <span class="var">nums</span>.<span class="var">length</span>; <span class="var">i</span>++) {
+        <span class="kw">int</span> <span class="var">comp</span> = <span class="var">target</span> - <span class="var">nums</span>[<span class="var">i</span>];
+        <span class="kw">if</span> (<span class="var">seen</span>.<span class="fn">containsKey</span>(<span class="var">comp</span>))
+            <span class="kw">return new int</span>[]{<span class="var">seen</span>.<span class="fn">get</span>(<span class="var">comp</span>), <span class="var">i</span>};
+        <span class="var">seen</span>.<span class="fn">put</span>(<span class="var">nums</span>[<span class="var">i</span>], <span class="var">i</span>);
+    }
+    <span class="kw">return new int</span>[]{};
+}
+<span class="cm">// Time: O(n) | Space: O(n)</span></pre>
+      <p><strong>Test:</strong> <code>[2,7,11,15], target=9</code> → [0,1]</p>
+    </div>
+  </div>
+
+  <!-- BONUS 2 -->
+  <div class="problem-card" onclick="toggleProblem(this)">
+    <div class="problem-header">
+      <div class="problem-title">
+        <span class="tag medium">Medium</span>
+        #560 · Subarray Sum Equals K
+      </div>
+      <div class="problem-meta">
+        <span style="font-size:12px;color:var(--muted)">Prefix Sum + HashMap</span>
+        <span class="chevron">▶</span>
+      </div>
+    </div>
+    <div class="problem-body">
+      <p>Count the number of subarrays whose sum equals k.</p>
+      <div class="hint-box">
+        <strong>💡 Key Insight</strong>
+        Track prefix sums. If <code>prefixSum - k</code> exists in the map, a valid subarray ends here. Classic prefix sum + HashMap combo.
+      </div>
+      <pre><span class="kw">public int</span> <span class="fn">subarraySum</span>(<span class="kw">int</span>[] <span class="var">nums</span>, <span class="kw">int</span> <span class="var">k</span>) {
+    <span class="tp">Map</span>&lt;<span class="tp">Integer</span>, <span class="tp">Integer</span>&gt; <span class="var">prefixCount</span> = <span class="kw">new</span> <span class="tp">HashMap</span>&lt;&gt;();
+    <span class="var">prefixCount</span>.<span class="fn">put</span>(<span class="num">0</span>, <span class="num">1</span>); <span class="cm">// empty prefix has sum 0</span>
+    <span class="kw">int</span> <span class="var">sum</span> = <span class="num">0</span>, <span class="var">count</span> = <span class="num">0</span>;
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">num</span> : <span class="var">nums</span>) {
+        <span class="var">sum</span> += <span class="var">num</span>;
+        <span class="var">count</span> += <span class="var">prefixCount</span>.<span class="fn">getOrDefault</span>(<span class="var">sum</span> - <span class="var">k</span>, <span class="num">0</span>);
+        <span class="var">prefixCount</span>.<span class="fn">put</span>(<span class="var">sum</span>, <span class="var">prefixCount</span>.<span class="fn">getOrDefault</span>(<span class="var">sum</span>, <span class="num">0</span>) + <span class="num">1</span>);
+    }
+    <span class="kw">return</span> <span class="var">count</span>;
+}
+<span class="cm">// Time: O(n) | Space: O(n)</span></pre>
+      <p><strong>Test:</strong> <code>[1,1,1], k=2</code> → 2 &nbsp;|&nbsp; <code>[1,2,3], k=3</code> → 2</p>
+    </div>
+  </div>
+
+  <!-- BONUS 3 -->
+  <div class="problem-card" onclick="toggleProblem(this)">
+    <div class="problem-header">
+      <div class="problem-title">
+        <span class="tag medium">Medium</span>
+        #238 · Product of Array Except Self
+      </div>
+      <div class="problem-meta">
+        <span style="font-size:12px;color:var(--muted)">Prefix/Suffix Product</span>
+        <span class="chevron">▶</span>
+      </div>
+    </div>
+    <div class="problem-body">
+      <p>Return array where each element is the product of all other elements. No division, O(n).</p>
+      <div class="hint-box">
+        <strong>💡 Key Insight</strong>
+        Two passes: left pass fills prefix products, right pass multiplies suffix products in. Uses the output array itself as the prefix array.
+      </div>
+      <pre><span class="kw">public int</span>[] <span class="fn">productExceptSelf</span>(<span class="kw">int</span>[] <span class="var">nums</span>) {
+    <span class="kw">int</span> <span class="var">n</span> = <span class="var">nums</span>.<span class="var">length</span>;
+    <span class="kw">int</span>[] <span class="var">res</span> = <span class="kw">new int</span>[<span class="var">n</span>];
+    <span class="cm">// Left pass: res[i] = product of all elements left of i</span>
+    <span class="var">res</span>[<span class="num">0</span>] = <span class="num">1</span>;
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">i</span> = <span class="num">1</span>; <span class="var">i</span> &lt; <span class="var">n</span>; <span class="var">i</span>++)
+        <span class="var">res</span>[<span class="var">i</span>] = <span class="var">res</span>[<span class="var">i</span>-<span class="num">1</span>] * <span class="var">nums</span>[<span class="var">i</span>-<span class="num">1</span>];
+    <span class="cm">// Right pass: multiply suffix products</span>
+    <span class="kw">int</span> <span class="var">right</span> = <span class="num">1</span>;
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">i</span> = <span class="var">n</span> - <span class="num">1</span>; <span class="var">i</span> >= <span class="num">0</span>; <span class="var">i</span>--) {
+        <span class="var">res</span>[<span class="var">i</span>] *= <span class="var">right</span>;
+        <span class="var">right</span> *= <span class="var">nums</span>[<span class="var">i</span>];
+    }
+    <span class="kw">return</span> <span class="var">res</span>;
+}
+<span class="cm">// Time: O(n) | Space: O(1) extra (output doesn't count)</span></pre>
+      <p><strong>Test:</strong> <code>[1,2,3,4]</code> → [24,12,8,6]</p>
+    </div>
+  </div>
+
+  <!-- BONUS 4 -->
+  <div class="problem-card" onclick="toggleProblem(this)">
+    <div class="problem-header">
+      <div class="problem-title">
+        <span class="tag medium">Medium</span>
+        #347 · Top K Frequent Elements
+      </div>
+      <div class="problem-meta">
+        <span style="font-size:12px;color:var(--muted)">HashMap + Bucket Sort</span>
+        <span class="chevron">▶</span>
+      </div>
+    </div>
+    <div class="problem-body">
+      <p>Return the k most frequent elements. Must be better than O(n log n).</p>
+      <div class="hint-box">
+        <strong>💡 Key Insight</strong>
+        Bucket sort! Max frequency ≤ n. Create n+1 buckets where <code>bucket[freq]</code> holds all numbers with that frequency. Collect from highest bucket.
+      </div>
+      <pre><span class="kw">public int</span>[] <span class="fn">topKFrequent</span>(<span class="kw">int</span>[] <span class="var">nums</span>, <span class="kw">int</span> <span class="var">k</span>) {
+    <span class="tp">Map</span>&lt;<span class="tp">Integer</span>, <span class="tp">Integer</span>&gt; <span class="var">freq</span> = <span class="kw">new</span> <span class="tp">HashMap</span>&lt;&gt;();
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">n</span> : <span class="var">nums</span>)
+        <span class="var">freq</span>.<span class="fn">put</span>(<span class="var">n</span>, <span class="var">freq</span>.<span class="fn">getOrDefault</span>(<span class="var">n</span>, <span class="num">0</span>) + <span class="num">1</span>);
+
+    <span class="cm">// bucket[i] = list of numbers appearing exactly i times</span>
+    <span class="tp">List</span>&lt;<span class="tp">Integer</span>&gt;[] <span class="var">bucket</span> = <span class="kw">new</span> <span class="tp">List</span>[<span class="var">nums</span>.<span class="var">length</span> + <span class="num">1</span>];
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">key</span> : <span class="var">freq</span>.<span class="fn">keySet</span>()) {
+        <span class="kw">int</span> <span class="var">f</span> = <span class="var">freq</span>.<span class="fn">get</span>(<span class="var">key</span>);
+        <span class="kw">if</span> (<span class="var">bucket</span>[<span class="var">f</span>] == <span class="kw">null</span>) <span class="var">bucket</span>[<span class="var">f</span>] = <span class="kw">new</span> <span class="tp">ArrayList</span>&lt;&gt;();
+        <span class="var">bucket</span>[<span class="var">f</span>].<span class="fn">add</span>(<span class="var">key</span>);
+    }
+    <span class="kw">int</span>[] <span class="var">res</span> = <span class="kw">new int</span>[<span class="var">k</span>]; <span class="kw">int</span> <span class="var">idx</span> = <span class="num">0</span>;
+    <span class="kw">for</span> (<span class="kw">int</span> <span class="var">i</span> = <span class="var">bucket</span>.<span class="var">length</span> - <span class="num">1</span>; <span class="var">i</span> >= <span class="num">0</span> &amp;&amp; <span class="var">idx</span> &lt; <span class="var">k</span>; <span class="var">i</span>--)
+        <span class="kw">if</span> (<span class="var">bucket</span>[<span class="var">i</span>] != <span class="kw">null</span>)
+            <span class="kw">for</span> (<span class="kw">int</span> <span class="var">num</span> : <span class="var">bucket</span>[<span class="var">i</span>]) <span class="kw">if</span> (<span class="var">idx</span> &lt; <span class="var">k</span>) <span class="var">res</span>[<span class="var">idx</span>++] = <span class="var">num</span>;
+    <span class="kw">return</span> <span class="var">res</span>;
+}
+<span class="cm">// Time: O(n) | Space: O(n)</span></pre>
+      <p><strong>Test:</strong> <code>[1,1,1,2,2,3], k=2</code> → [1,2]</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ TAB 6: WHEN TO USE ══════════ -->
+<div class="tab-content" id="tab-whentouse">
+
+  <div class="card">
+    <h2>📡 Signal Boxes — Recognize the Pattern</h2>
+    <div class="signal-box signal-kadane">
+      <h3>📈 Use Kadane's When...</h3>
+      <ul>
+        <li>Problem asks for <strong>maximum/minimum subarray sum</strong></li>
+        <li>Keywords: "contiguous subarray", "largest sum", "maximum sum"</li>
+        <li>You need a single pass through the array (O(n) requirement)</li>
+        <li>The decision at each element is: <em>include in current window or start fresh?</em></li>
+        <li>All-negative arrays are possible (initialize maxSum = MIN_VALUE, not 0)</li>
+      </ul>
+    </div>
+    <div class="signal-box signal-hmap">
+      <h3>🗂️ Use HashMap When...</h3>
+      <ul>
+        <li>Need to count frequencies of elements (chars, numbers, strings)</li>
+        <li>Need to check if you've seen something before in O(1)</li>
+        <li>Keywords: "group by", "anagram", "frequency", "count occurrences"</li>
+        <li>Problem has elements with Unicode/special chars (can't use int[26])</li>
+        <li>Storing index alongside value: <code>map.put(val, index)</code> pattern (Two Sum)</li>
+      </ul>
+    </div>
+    <div class="signal-box signal-hset">
+      <h3>🔧 Use HashSet When...</h3>
+      <ul>
+        <li>Only need existence checks (no counts), O(1) lookup</li>
+        <li>Keywords: "consecutive", "contains duplicate", "unique elements"</li>
+        <li>Need to deduplicate: dump array into set, iterate over set</li>
+        <li>Sequence start detection: <code>!set.contains(n-1)</code> trick</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🗺️ Decision Map — int[26] vs HashMap vs HashSet</h2>
+    <div class="decision-row">
+      <div class="decision-cond"><span>Only lowercase letters?</span>Use <strong>int[26]</strong></div>
+      <span class="decision-arrow">→</span>
+      <div class="decision-res">O(1) space, fast array access, index = c - 'a'</div>
+    </div>
+    <div class="decision-row">
+      <div class="decision-cond"><span>Need counts / grouping?</span>Use <strong>HashMap&lt;K,V&gt;</strong></div>
+      <span class="decision-arrow">→</span>
+      <div class="decision-res">O(n) space, getOrDefault for safe increment</div>
+    </div>
+    <div class="decision-row">
+      <div class="decision-cond"><span>Only need existence (true/false)?</span>Use <strong>HashSet</strong></div>
+      <span class="decision-arrow">→</span>
+      <div class="decision-res">O(n) space, contains() in O(1)</div>
+    </div>
+    <div class="decision-row">
+      <div class="decision-cond"><span>Max subarray sum?</span>Use <strong>Kadane's</strong></div>
+      <span class="decision-arrow">→</span>
+      <div class="decision-res">O(1) space, O(n) time, DP in 2 lines</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⚠️ Java Gotchas</h2>
+    <div class="gotcha">
+      <strong>🔴 map.get() can return null — causes NPE!</strong>
+      Never do: <code>int x = map.get("key");</code> if key might not exist. Always use <code>map.getOrDefault("key", 0)</code> or check <code>containsKey</code> first.
+    </div>
+    <div class="gotcha">
+      <strong>🔴 Arrays.sort() on String won't work for anagram key</strong>
+      Strings are immutable. Do: <code>char[] c = word.toCharArray(); Arrays.sort(c); String key = new String(c);</code>
+    </div>
+    <div class="gotcha">
+      <strong>🔴 Kadane's with all-negative: don't initialize maxSum = 0</strong>
+      <code>[-3,-1,-2]</code> → answer is -1, not 0. Use <code>Integer.MIN_VALUE</code>.
+    </div>
+    <div class="gotcha">
+      <strong>🔴 HashSet only stores unique values — duplicates are silently dropped</strong>
+      <code>set.add(1); set.add(1);</code> → set has just one 1. This is useful for #128 but can be a bug elsewhere.
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📊 Complexity Reference Table</h2>
+    <table>
+      <tr><th>Problem</th><th>Pattern</th><th>Time</th><th>Space</th><th>Key Trick</th></tr>
+      <tr><td>#53 Max Subarray</td><td>Kadane's</td><td style="color:var(--green)">O(n)</td><td style="color:var(--green)">O(1)</td><td>Math.max(num, cur+num)</td></tr>
+      <tr><td>#242 Valid Anagram</td><td>int[26]</td><td style="color:var(--green)">O(n)</td><td style="color:var(--green)">O(1)</td><td>c - 'a' indexing</td></tr>
+      <tr><td>#49 Group Anagrams</td><td>HashMap</td><td style="color:var(--yellow)">O(n·k·log k)</td><td style="color:var(--yellow)">O(n·k)</td><td>sorted word as key</td></tr>
+      <tr><td>#128 Longest Consecutive</td><td>HashSet</td><td style="color:var(--green)">O(n)</td><td style="color:var(--yellow)">O(n)</td><td>start only from n-1 ∉ set</td></tr>
+      <tr><td>#1 Two Sum</td><td>HashMap</td><td style="color:var(--green)">O(n)</td><td style="color:var(--yellow)">O(n)</td><td>store complement</td></tr>
+      <tr><td>#560 Subarray Sum = K</td><td>Prefix+Map</td><td style="color:var(--green)">O(n)</td><td style="color:var(--yellow)">O(n)</td><td>prefixSum - k in map</td></tr>
+      <tr><td>#238 Product Except Self</td><td>Prefix/Suffix</td><td style="color:var(--green)">O(n)</td><td style="color:var(--green)">O(1)</td><td>two-pass prefix products</td></tr>
+      <tr><td>#347 Top K Frequent</td><td>HashMap+Bucket</td><td style="color:var(--green)">O(n)</td><td style="color:var(--yellow)">O(n)</td><td>bucket[freq] array</td></tr>
+    </table>
+  </div>
+</div>
+
+<script>
+function switchTab(id) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+function toggleProblem(card) {
+  card.classList.toggle('open');
+}
+
+// ──────────── KADANE VISUALIZER ────────────
+const kadaneArr = [-2,1,-3,4,-1,2,1,-5,4];
+let kadaneStep_i = -1;
+let kadaneCur = 0, kadaneMax = -Infinity;
+
+function kadaneBuildArray() {
+  const el = document.getElementById('kadane-array');
+  el.innerHTML = '';
+  kadaneArr.forEach((v, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'viz-cell';
+    cell.id = 'k-cell-' + i;
+    cell.innerHTML = `<span class="viz-cell-idx">[${i}]</span>${v}`;
+    el.appendChild(cell);
+  });
+}
+
+function kadaneReset() {
+  kadaneStep_i = -1; kadaneCur = 0; kadaneMax = -Infinity;
+  kadaneBuildArray();
+  document.getElementById('k-num').textContent = '—';
+  document.getElementById('k-cur').textContent = '0';
+  document.getElementById('k-max').textContent = '−∞';
+  document.getElementById('k-dec').textContent = '—';
+  document.getElementById('kadane-log').textContent = 'Press Next Step to begin...';
+  document.getElementById('kadane-counter').textContent = 'Step 0 / 9';
+  document.getElementById('kadane-next').disabled = false;
+}
+
+function kadaneStep() {
+  kadaneStep_i++;
+  if (kadaneStep_i >= kadaneArr.length) return;
+
+  // Clear previous highlights
+  kadaneArr.forEach((_, i) => {
+    const c = document.getElementById('k-cell-' + i);
+    c.className = 'viz-cell';
+    if (kadaneArr[i] < 0) c.classList.add('negative');
+  });
+
+  const num = kadaneArr[kadaneStep_i];
+  const extend = kadaneCur + num;
+  const restart = num;
+  const decision = extend >= restart ? 'extend' : 'restart';
+  kadaneCur = Math.max(num, kadaneCur + num);
+  if (kadaneMax === -Infinity || kadaneCur > kadaneMax) kadaneMax = kadaneCur;
+
+  // Highlight current cell
+  document.getElementById('k-cell-' + kadaneStep_i).className = 'viz-cell current';
+
+  // Find and highlight max window (greedy backtrack)
+  let sum = 0, winEnd = kadaneStep_i, winStart = kadaneStep_i;
+  let best = -Infinity;
+  for (let e = kadaneStep_i; e >= 0; e--) {
+    sum += kadaneArr[e];
+    if (sum > best) { best = sum; winStart = e; }
+  }
+  for (let i = winStart; i <= winEnd; i++) {
+    if (i !== kadaneStep_i)
+      document.getElementById('k-cell-' + i).className = 'viz-cell maxwin';
+  }
+
+  document.getElementById('k-num').textContent = num;
+  document.getElementById('k-cur').textContent = kadaneCur;
+  document.getElementById('k-max').textContent = kadaneMax;
+  document.getElementById('k-dec').textContent = decision === 'extend' ? '↗ extend' : '🔄 restart';
+  document.getElementById('kadane-counter').textContent = `Step ${kadaneStep_i+1} / 9`;
+
+  const logMsg = decision === 'extend'
+    ? `i=${kadaneStep_i}: num=${num}, extend: ${kadaneCur-num}+${num}=${kadaneCur} ≥ ${num} → keep extending`
+    : `i=${kadaneStep_i}: num=${num}, restart: ${num} > extend(${extend}) → start fresh`;
+  document.getElementById('kadane-log').textContent = logMsg;
+
+  if (kadaneStep_i === kadaneArr.length - 1) {
+    document.getElementById('kadane-next').disabled = true;
+    document.getElementById('kadane-log').textContent = `✅ Done! maxSum = ${kadaneMax} (subarray [4,-1,2,1])`;
+  }
+}
+kadaneBuildArray();
+
+// ──────────── HMAP VISUALIZER ────────────
+const hmapS = 'anagram', hmapT = 'nagaram';
+let hmapStep_i = -1;
+let hmapFreq = {};
+
+function hmapBuildArrays() {
+  ['s','t'].forEach(which => {
+    const el = document.getElementById('hmap-' + which + '-array');
+    el.innerHTML = '';
+    const str = which === 's' ? hmapS : hmapT;
+    str.split('').forEach((c, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'viz-cell';
+      cell.id = 'hm-' + which + i;
+      cell.innerHTML = `<span class="viz-cell-idx">[${i}]</span>${c}`;
+      el.appendChild(cell);
+    });
+  });
+}
+
+function hmapRenderMap(newKey, type) {
+  const el = document.getElementById('hmap-display');
+  el.innerHTML = '';
+  if (Object.keys(hmapFreq).length === 0) { el.textContent = '(empty)'; return; }
+  Object.entries(hmapFreq).forEach(([k,v]) => {
+    const e = document.createElement('div');
+    e.className = 'hmap-entry' + (k === newKey ? (type === 'inc' ? ' new' : ' removed') : '');
+    e.textContent = `'${k}' → ${v}`;
+    el.appendChild(e);
+  });
+}
+
+function hmapReset() {
+  hmapStep_i = -1; hmapFreq = {};
+  hmapBuildArrays();
+  document.getElementById('hmap-display').textContent = '—';
+  document.getElementById('hmap-phase').textContent = '—';
+  document.getElementById('hmap-char').textContent = '—';
+  document.getElementById('hmap-result').textContent = '—';
+  document.getElementById('hmap-log').textContent = 'Press Next Step to begin...';
+  document.getElementById('hmap-counter').textContent = 'Step 0 / 14';
+  document.getElementById('hmap-next').disabled = false;
+}
+
+function hmapStep() {
+  hmapStep_i++;
+  const total = hmapS.length + hmapT.length;
+  if (hmapStep_i >= total) return;
+
+  // Clear
+  for (let i=0;i<hmapS.length;i++) document.getElementById('hm-s'+i).className='viz-cell';
+  for (let i=0;i<hmapT.length;i++) document.getElementById('hm-t'+i).className='viz-cell';
+
+  let ch, phase, type;
+  if (hmapStep_i < hmapS.length) {
+    ch = hmapS[hmapStep_i];
+    phase = 'BUILD (s)';
+    type = 'inc';
+    document.getElementById('hm-s'+hmapStep_i).className = 'viz-cell current';
+    hmapFreq[ch] = (hmapFreq[ch] || 0) + 1;
+  } else {
+    const ti = hmapStep_i - hmapS.length;
+    ch = hmapT[ti];
+    phase = 'CHECK (t)';
+    type = 'dec';
+    document.getElementById('hm-t'+ti).className = 'viz-cell current';
+    hmapFreq[ch] = (hmapFreq[ch] || 0) - 1;
+    if (hmapFreq[ch] === 0) delete hmapFreq[ch];
+  }
+
+  hmapRenderMap(ch, type);
+  document.getElementById('hmap-phase').textContent = phase;
+  document.getElementById('hmap-char').textContent = `'${ch}'`;
+  document.getElementById('hmap-counter').textContent = `Step ${hmapStep_i+1} / ${total}`;
+
+  const action = type === 'inc' ? `freq['${ch}'] = ${hmapFreq[ch]}` : `freq['${ch}'] ${hmapFreq[ch] !== undefined ? '= '+hmapFreq[ch] : '→ removed (0)'}`;
+  document.getElementById('hmap-log').textContent = `${phase}: char='${ch}' → ${action}`;
+
+  if (hmapStep_i === total - 1) {
+    const valid = Object.keys(hmapFreq).length === 0;
+    document.getElementById('hmap-result').textContent = valid ? '✅ true' : '❌ false';
+    document.getElementById('hmap-log').textContent = `✅ Done! All frequencies = 0 → "${hmapS}" and "${hmapT}" are anagrams`;
+    document.getElementById('hmap-next').disabled = true;
+  }
+}
+hmapBuildArrays();
+
+// ──────────── LCS VISUALIZER ────────────
+const lcsArr = [100,4,200,1,3,2];
+const lcsSet = new Set(lcsArr);
+let lcsStep_i = -1;
+let lcsLongest = 0;
+
+function lcsBuildArray() {
+  const el = document.getElementById('lcs-array');
+  el.innerHTML = '';
+  lcsArr.forEach((v, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'viz-cell';
+    cell.id = 'lc-cell-' + i;
+    cell.innerHTML = `<span class="viz-cell-idx">[${i}]</span>${v}`;
+    el.appendChild(cell);
+  });
+  // Render set
+  const sd = document.getElementById('lcs-set-display');
+  sd.innerHTML = '';
+  lcsSet.forEach(v => {
+    const e = document.createElement('div');
+    e.className = 'hmap-entry';
+    e.textContent = v;
+    sd.appendChild(e);
+  });
+}
+
+function lcsReset() {
+  lcsStep_i = -1; lcsLongest = 0;
+  lcsBuildArray();
+  document.getElementById('lcs-n').textContent = '—';
+  document.getElementById('lcs-check').textContent = '—';
+  document.getElementById('lcs-curlen').textContent = '—';
+  document.getElementById('lcs-longest').textContent = '0';
+  document.getElementById('lcs-log').textContent = 'Press Next Step to begin...';
+  document.getElementById('lcs-counter').textContent = 'Step 0 / 6';
+  document.getElementById('lcs-next').disabled = false;
+}
+
+function lcsStep() {
+  lcsStep_i++;
+  if (lcsStep_i >= lcsArr.length) return;
+
+  lcsArr.forEach((_, i) => {
+    document.getElementById('lc-cell-' + i).className = 'viz-cell';
+  });
+
+  const n = lcsArr[lcsStep_i];
+  const hasN1 = lcsSet.has(n - 1);
+  document.getElementById('lc-cell-' + lcsStep_i).className = 'viz-cell current';
+
+  let len = '—', logMsg;
+  if (!hasN1) {
+    let l = 1;
+    while (lcsSet.has(n + l)) l++;
+    len = l;
+    lcsLongest = Math.max(lcsLongest, l);
+    logMsg = `n=${n}: n-1=${n-1} NOT in set → sequence start! count up: length=${l}`;
+    document.getElementById('lc-cell-' + lcsStep_i).className = 'viz-cell maxwin';
+  } else {
+    logMsg = `n=${n}: n-1=${n-1} IS in set → skip (middle of a sequence)`;
+    document.getElementById('lc-cell-' + lcsStep_i).className = 'viz-cell skip';
+  }
+
+  document.getElementById('lcs-n').textContent = n;
+  document.getElementById('lcs-check').textContent = hasN1 ? `✅ yes → skip` : `❌ no → count!`;
+  document.getElementById('lcs-curlen').textContent = len;
+  document.getElementById('lcs-longest').textContent = lcsLongest;
+  document.getElementById('lcs-log').textContent = logMsg;
+  document.getElementById('lcs-counter').textContent = `Step ${lcsStep_i+1} / 6`;
+
+  if (lcsStep_i === lcsArr.length - 1) {
+    document.getElementById('lcs-next').disabled = true;
+    document.getElementById('lcs-log').textContent = `✅ Done! Longest consecutive sequence = ${lcsLongest} (the sequence [1,2,3,4])`;
+  }
+}
+lcsBuildArray();
+</script>
+</body>
+</html>
